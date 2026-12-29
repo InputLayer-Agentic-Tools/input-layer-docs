@@ -81,3 +81,7 @@ When the person finishes, `get_interview_request` with `{ "id": 4821 }` returns 
 
 - [LangGraph](https://github.com/InputLayer-Agentic-Tools/input-layer-langgraph-demo): supplier registration, and a renovation quote with two approvers
 - [Google ADK](https://github.com/InputLayer-Agentic-Tools/input-layer-adk-demo): expense report, and each way to pause an agent
+
+## License
+
+[Apache 2.0](LICENSE)
