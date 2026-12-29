@@ -22,7 +22,15 @@ claude mcp add --transport http inputlayer https://api.input-layer.com/mcp \
   --header "Authorization: Bearer $INPUTLAYER_API_KEY"
 ```
 
-Ask the agent to create an interview. It calls `create_interview_request` with arguments like these:
+Ask the agent to create an interview. It calls `create_interview_request` with a `title` and the questions. The simplest form is `questions`, a single list for one person. Instead of `questions`, you can send:
+
+- `blocks`: the questions for one person, grouped by subject
+- `interviews`: several people, each with different questions
+- `model_id`: an interview that already exists, for another person. `title` is then optional
+
+See [all the parameters](docs/create-interviews.md#parameters).
+
+This example sends `title` and `questions`:
 
 ```json
 {

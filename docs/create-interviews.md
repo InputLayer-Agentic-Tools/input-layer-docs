@@ -148,8 +148,10 @@ The person reads the name of the block while answering it, so use a clear name i
 - `YN` and `MUL` accept `equals` and `not_equals`.
 - `NUM`, `PERCENT`, `CASH` and `DATE` also accept `greater_than`, `greater_or_equal`, `less_than` and `less_or_equal`.
 - For `MUL`, `value` can be a list, to accept any of those options.
-- The question in the rule becomes required, and it cannot have `allowLooping`.
-- The answer of a hidden question is not delivered.
+- The earlier question, whose `label` is in the rule, becomes required: the person must answer it. In the example, `stores_personal_data` and `people_count` become required.
+- The earlier question cannot have `allowLooping`.
+- `show_if` does not make its own question required. Send `required: true` in it if you need an answer when it is shown.
+- While a question is hidden, the person does not have to answer it, and it is not in the answers.
 
 ## Fill in what the agent already knows
 
