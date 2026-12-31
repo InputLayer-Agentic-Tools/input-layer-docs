@@ -12,6 +12,7 @@ Its only parameter is `id`, which `create_interview_request` returned.
 | `in_progress` | The person saved to finish later, or not everyone has finished | Wait |
 | `completed` | Everyone finished | Read `answers` |
 | `expired` | The deadline passed before everyone finished | Read the `answers` of who finished. Create another request if you still need the rest |
+| `canceled` | You or your team canceled the interview | Stop waiting. `answers` has the ones of who finished |
 
 ## Completed interview
 
@@ -61,10 +62,12 @@ import time
 def wait_for_answers(interview_id: int, seconds: int = 60) -> dict:
     while True:
         interview = call_tool("get_interview_request", {"id": interview_id})
-        if interview["status"] in ("completed", "expired"):
+        if interview["status"] in ("completed", "expired", "canceled"):
             return interview
         time.sleep(seconds)
 ```
+
+Check the status of the result: only `completed` means that everyone answered.
 
 ## Download files
 
@@ -139,3 +142,21 @@ When you name the people, `interviews` shows who has finished. This also happens
 ```
 
 The links no longer work after the deadline. To ask again, create another request.
+
+## Cancel an interview
+
+`cancel_interview_request` ends an interview that is `pending` or `in_progress`, when you no longer need the answers. Its only parameter is `id`. It cannot be undone.
+
+```json
+{
+  "id": 4830,
+  "status": "canceled",
+  "canceled_at": "2027-01-06T10:05:21-03:00"
+}
+```
+
+- The links stop working at once. InputLayer does not tell the people: warn who expects the interview.
+- The interviews of who did not finish go back to your plan, in the period in which they were created.
+- `get_interview_request` returns the status `canceled` with `canceled_at`, `partial` and the `answers` of who finished, in the same format as an expired interview.
+- You can repeat the call: an interview that is already canceled is not an error.
+- An interview that is completed or expired cannot be canceled. The error is [`cannot_cancel`](errors-and-limits.md#tool-errors).

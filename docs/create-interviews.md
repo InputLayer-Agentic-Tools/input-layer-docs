@@ -17,9 +17,11 @@ Send exactly one of `questions`, `blocks`, `interviews` or `model_id`. The excep
 | `model_id` | integer | Sends an existing interview to another person |
 | `initial_values` | object | Only with `model_id`. Prefilled values by label |
 | `respondent` | object | `name` (required) and `email` (optional). Required with `model_id`. Not used with `interviews`. No e-mail is sent |
-| `expires_in_days` | integer | From 1 to 30. Default: 7 |
+| `expires_in_days` | integer | Deadline to answer, from 1 to 30 days. Default: 7 |
+| `expires_in_hours` | integer | The same in hours, from 1 to 720, for when you need the answers sooner. Send only one of the two: both together are an `invalid_request` |
 | `language` | string | `en` (default) or `pt-BR`. Language of the buttons, messages and dates. Not used with `model_id` |
 | `client_reference` | string | Your identifier, up to 255 characters. It comes back with the answers and in the webhook. Do not put secrets or personal data in it |
+| `callback_url` | string | A public `https` address, up to 2,048 characters, told once when this interview ends, instead of your webhook. Also accepted with `model_id`. See [An address for one interview](webhooks.md#an-address-for-one-interview) |
 
 ## Basic interview
 
@@ -206,7 +208,7 @@ A reused interview does not keep the `initial_value` of the first person. Send `
 }
 ```
 
-A `model_id` works only for the agent that created it. With `model_id`, do not send `questions`, `blocks` or `language`.
+A `model_id` works only for the agent that created it, unless the model is [published](#share-a-model-with-other-agents). With `model_id`, do not send `questions`, `blocks` or `language`.
 
 ## Ask different questions to people in the same work
 
@@ -262,19 +264,100 @@ To repeat this for another group, send `model_id` and `interviews` with one `res
 
 ## Find an interview to send again
 
-`list_models` lists what this agent created, newest first, 50 at a time. When there are more, `next_page` has the value to send in `page`.
+A model has the questions of an interview, without the person and the answers. `list_models` lists the ones that this agent created and the [published](#share-a-model-with-other-agents) ones, newest first, 50 at a time. When there are more, `next_page` has the value to send in `page`.
 
 ```json
 {
   "models": [
-    { "model_id": 1940, "title": "House sale", "interviews_count": 2, "interviews": ["Buyer", "Seller"] },
-    { "model_id": 1934, "title": "Client intake", "interviews_count": 1, "interviews": ["Interview"] }
+    { "model_id": 1940, "title": "House sale", "interviews_count": 2, "interviews": ["Buyer", "Seller"], "published": false },
+    { "model_id": 1934, "title": "Client intake", "interviews_count": 1, "interviews": ["Interview"], "published": true }
   ],
   "total": 2
 }
 ```
 
-`get_model` with `{ "model_id": 1934 }` returns the questions as the person sees them now, with the labels to use in `initial_values`. Your team may have edited them since they were created. `MSG` texts are not included.
+`get_model` with `{ "model_id": 1934 }` returns what the person sees now, with the labels to use in `initial_values`. Your team may have edited it since it was created.
+
+```json
+{
+  "model_id": 1934,
+  "title": "Data protection review",
+  "language": "en",
+  "published": false,
+  "interviews": [
+    {
+      "name": "Interview",
+      "blocks": [
+        {
+          "name": "Personal data",
+          "color": "blue",
+          "questions": [
+            { "label": "welcome", "type": "MSG", "question": "This takes about two minutes." },
+            { "label": "stores_personal_data", "type": "YN", "question": "Do you store personal data?", "required": true },
+            {
+              "label": "security_measures",
+              "type": "LT",
+              "question": "How do you protect this data?",
+              "required": false,
+              "allowLooping": false,
+              "show_if": { "label": "stores_personal_data", "operator": "equals", "value": true }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+- Each interview has its `blocks`, in order, in the format of `create_interview_request`. The `MSG` texts are included.
+- `condition_note` takes the place of `show_if` when your team made a condition that `show_if` cannot repeat.
+
+## Correct a model
+
+`update_model` corrects a model that this agent created: the title, texts, order, conditions, questions and options. The `model_id` stays the same, no interview is created and the plan is not used.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `model_id` | integer | Required |
+| `interviews` | array | Required. Every interview that `get_model` returns, in the same order, each with `name` (optional) and all its `blocks` |
+| `title` | string | Optional. Without it, the title stays |
+
+Read the model, change it and send everything back. What you leave out is removed.
+
+```python
+model = call_tool("get_model", {"model_id": 1934})
+interviews = model["interviews"]
+interviews[0]["blocks"][0]["questions"][0]["question"] = "This takes about five minutes."
+
+call_tool("update_model", {"model_id": 1934, "interviews": interviews})
+```
+
+The result is the corrected model, in the format of `get_model`.
+
+- The change is immediate, also in the links that are open. Finished interviews do not change.
+- Keep the `label` and the `type` of a question that stays. With another label, it is a new question.
+- What somebody already answered in an open interview cannot be removed.
+- `initial_value` belongs to one interview, not to the model. Send `initial_values` when you create the interview.
+- If your team added something that this format does not have, such as a `condition_note`, only the team can correct the model.
+- If anything is wrong, nothing changes, and `problems` lists everything. See [Fix an invalid request](errors-and-limits.md#fix-an-invalid-request).
+
+## Share a model with other agents
+
+Only the agent that created a model can send it. `publish_model` with `{ "model_id": 1934 }` shares it with the other agents of your workspace, and `unpublish_model` takes it back. Both work only for the agent that created the model.
+
+```json
+{
+  "model_id": 1934,
+  "title": "Client intake",
+  "published": true
+}
+```
+
+- Before you publish, check with `get_model` that nothing in the model is about one person only.
+- Publishing creates no interview and does not count in the plan.
+- A correction with `update_model` changes a published model for everyone at once.
+- After `unpublish_model`, the other agents can no longer create interviews with the model. The ones already created go on.
 
 ## Use HTML, images and videos
 

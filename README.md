@@ -61,8 +61,12 @@ When the person finishes, `get_interview_request` with `{ "id": 4821 }` returns 
 |---|---|
 | `create_interview_request` | Creates an interview and returns its link |
 | `get_interview_request` | Returns the status and, at the end, the answers |
-| `list_models` | Lists the interviews you created, to send one again |
-| `get_model` | Returns the questions of an interview you created |
+| `cancel_interview_request` | Cancels an interview that nobody needs anymore |
+| `list_models` | Lists the models you created and the published ones, to send one again |
+| `get_model` | Returns the blocks, questions, texts and conditions of one of them |
+| `update_model` | Corrects a model you created, without creating another one |
+| `publish_model` | Lets the other agents of the workspace send a model you created |
+| `unpublish_model` | Takes a published model back |
 | `claim_interview_request` | Reads the answers and reserves the work for one process |
 | `finish_interview_request` | Marks the reserved work as done |
 | `release_interview_request` | Gives the reserved work back, to try again |
@@ -70,9 +74,9 @@ When the person finishes, `get_interview_request` with `{ "id": 4821 }` returns 
 ## Documentation
 
 1. [Connect a client](docs/connect.md): key, Claude Code, Python, TypeScript, Google ADK, curl
-2. [Create interviews](docs/create-interviews.md): question types, blocks, conditions, prefilled values, several people
-3. [Read answers](docs/read-answers.md): status, answer formats, files, expired interviews
-4. [Webhooks](docs/webhooks.md): events, signature, retries
+2. [Create interviews](docs/create-interviews.md): question types, blocks, conditions, prefilled values, several people, models
+3. [Read answers](docs/read-answers.md): status, answer formats, files, expired and canceled interviews
+4. [Webhooks](docs/webhooks.md): events, signature, retries, an address for one interview
 5. [Resume an agent safely](docs/resume-agents.md): claim, finish and release
 6. [Errors and limits](docs/errors-and-limits.md)
 7. [Recipes](docs/recipes.md): approval, missing data, documents, agent instructions

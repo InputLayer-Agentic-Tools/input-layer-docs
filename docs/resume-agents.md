@@ -28,7 +28,21 @@ def handle_interview(interview_id: int) -> None:
     call_tool("finish_interview_request", code)
 ```
 
-`claim["status"]` can be `expired`. Then some answers may be missing, and the agent has to know it.
+`claim["status"]` can also be `expired` or `canceled`. Then some answers may be missing, and the agent has to know it.
+
+## Resume a workflow that waits for one interview
+
+Some workflow tools give each paused run an address that resumes it. Send that address as `callback_url`, and InputLayer calls it once, when the interview is completed, expired or canceled. You need no webhook in the client area.
+
+```python
+def ask_and_pause(resume_url: str, questions: list[dict]) -> dict:
+    return call_tool(
+        "create_interview_request",
+        {"title": "Supplier registration", "questions": questions, "callback_url": resume_url},
+    )
+```
+
+The notification has the interview id, in `data.interview_request_id`, but no answers and no signature. When the workflow resumes, read the answers with `get_interview_request`, and check the status before you use them. See [An address for one interview](webhooks.md#an-address-for-one-interview).
 
 ## Result of claim_interview_request
 
@@ -53,7 +67,7 @@ When you do not get it, `claimed` is `false`:
 
 | `reason` | Meaning | What to do |
 |---|---|---|
-| `not_ready` | The interview is not completed or expired yet | Wait |
+| `not_ready` | The interview is not completed, expired or canceled yet | Wait |
 | `already_claimed` | Another process is working on it, until `claim_expires_at` | Nothing. Check again after that time |
 | `finished` | The work is done | Nothing |
 
