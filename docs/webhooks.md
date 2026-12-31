@@ -15,7 +15,8 @@ export INPUTLAYER_WEBHOOK_SECRET="..."
 | Event | When |
 |---|---|
 | `interview_request.completed` | Everyone finished |
-| `interview_request.expired` | The deadline passed before everyone finished |
+| `interview_request.expired` | The deadline passed before everyone finished. It arrives up to a few minutes after the deadline |
+| `interview_request.canceled` | You or your team canceled the interview |
 
 The notification has no answers. Read them with `get_interview_request` or `claim_interview_request`.
 
@@ -31,7 +32,33 @@ The notification has no answers. Read them with `get_interview_request` or `clai
 }
 ```
 
-`client_reference` is present only if you sent one. In `interview_request.expired`, `completed_at` is `null` and `data` also has `expires_at`.
+`client_reference` is present only if you sent one. In the other two events, `completed_at` is `null`. `data` also has `expires_at` in `interview_request.expired`, and `canceled_at` in `interview_request.canceled`.
+
+## An address for one interview
+
+When a workflow waits for a single interview, send the address that resumes it as `callback_url` in `create_interview_request`.
+
+```json
+{
+  "title": "Approve the budget",
+  "callback_url": "https://workflows.example.com/resume/7f3a9c",
+  "questions": [
+    { "type": "YN", "label": "approved", "question": "Do you approve the budget?", "required": true }
+  ]
+}
+```
+
+| | Webhook of the agent | `callback_url` |
+|---|---|---|
+| **Use it for** | A server that handles every interview | A workflow that waits for one interview |
+| **Where you set it** | In the client area, once | In each `create_interview_request` |
+| **Signature** | `X-InputLayer-Signature` | None |
+
+- It gets one notification, when the interview is completed, expired or canceled. The webhook of the agent does not get that one.
+- It works without a webhook in the client area.
+- The notification has the same body, without the answers. Read them with `get_interview_request`.
+- It has no signature, so keep the address secret, and trust only what `get_interview_request` returns.
+- It must be a public `https` address, without a user name or password. Otherwise, the interview is not created.
 
 ## Headers
 
@@ -40,7 +67,7 @@ The notification has no answers. Read them with `get_interview_request` or `clai
 | `X-InputLayer-Event` | Name of the event |
 | `X-InputLayer-Delivery` | Id of the delivery. It is the same in every retry, so use it to discard duplicates |
 | `X-InputLayer-Timestamp` | Time of sending, in Unix seconds |
-| `X-InputLayer-Signature` | `sha256=` and the hexadecimal HMAC-SHA256 of `<timestamp>.<raw body>`, with your secret |
+| `X-InputLayer-Signature` | `sha256=` and the hexadecimal HMAC-SHA256 of `<timestamp>.<raw body>`, with your secret. Not sent to a `callback_url` |
 
 ## Receive and verify a webhook in Python
 

@@ -6,10 +6,11 @@ There are two kinds of error. A tool error comes in a normal result, with `isErr
 
 | `error` | Tools | Meaning |
 |---|---|---|
-| `invalid_request` | `create_interview_request`, `list_models` | One or more fields are wrong. Nothing was created. `problems` lists all of them |
-| `not_found` | all except `list_models` | The interview or model does not exist, or another agent created it |
+| `invalid_request` | `create_interview_request`, `update_model`, `list_models` | One or more fields are wrong. Nothing was created or changed. `problems` lists all of them |
+| `not_found` | all except `list_models` | The interview or model does not exist, or another agent created it. A [published](create-interviews.md#share-a-model-with-other-agents) model of another agent is found by `create_interview_request` and `get_model`, but only its own agent can correct, publish or unpublish it |
 | `monthly_limit_reached` | `create_interview_request` | The request does not fit in the plan this month. Nothing was created |
 | `invalid_claim` | `finish_interview_request`, `release_interview_request` | The `claim_code` no longer holds the interview |
+| `cannot_cancel` | `cancel_interview_request` | The interview can no longer be canceled. `reason` is `completed` or `expired` |
 
 ## Fix an invalid request
 
@@ -77,9 +78,10 @@ A `429` is refused before the tool runs, so repeating it is safe. After a timeou
 | Interviews per month, free plan | 50 |
 | Agents, free plan | 2 |
 | Requests per minute, free plan | 60 |
-| Validity of a link | 1 to 30 days, default 7 |
+| Validity of a link | 1 hour to 30 days, default 7 days |
 | `label` | 60 characters |
 | `client_reference` | 255 characters |
+| `callback_url` | 2,048 characters |
 | File in a `FILE` question | 30 MB |
 | Link to a file | Expires within an hour |
 | Claim | 15 minutes |
