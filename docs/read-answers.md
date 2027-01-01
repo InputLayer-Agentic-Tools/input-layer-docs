@@ -11,7 +11,7 @@ Its only parameter is `id`, which `create_interview_request` returned.
 | `pending` | No answers yet | Wait, or remind the person through your channel |
 | `in_progress` | The person saved to finish later, or not everyone has finished | Wait |
 | `completed` | Everyone finished | Read `answers` |
-| `expired` | The deadline passed before everyone finished | Read the `answers` of who finished. Create another request if you still need the rest |
+| `expired` | The deadline passed before everyone finished, or the model of the interview was deleted | Read the `answers` of who finished. Create another request if you still need the rest |
 | `canceled` | You or your team canceled the interview | Stop waiting. `answers` has the ones of who finished |
 
 ## Completed interview
