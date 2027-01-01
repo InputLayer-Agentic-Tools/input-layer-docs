@@ -15,7 +15,7 @@ export INPUTLAYER_WEBHOOK_SECRET="..."
 | Event | When |
 |---|---|
 | `interview_request.completed` | Everyone finished |
-| `interview_request.expired` | The deadline passed before everyone finished. It arrives up to a few minutes after the deadline |
+| `interview_request.expired` | The deadline passed before everyone finished. It arrives up to a few minutes after the deadline. It also arrives, before the deadline, when the model of the interview is deleted after somebody finished |
 | `interview_request.canceled` | You or your team canceled the interview |
 
 The notification has no answers. Read them with `get_interview_request` or `claim_interview_request`.
